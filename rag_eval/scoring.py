@@ -120,6 +120,11 @@ class RunMetrics:
     hallucination_rate: float
     abstention_accuracy: float  # fraction of should-abstain questions abstained on
     retrieval_hit_rate: float
+    # Worst single answer in the run. A mean can hide one confident wrong
+    # answer, which is exactly the failure this harness exists to catch,
+    # so the report surfaces the worst case alongside the means.
+    worst_grounding: float = 1.0
+    worst_fact_recall: float = 1.0  # worst over answerable questions
 
     def to_dict(self) -> dict:
         return {
@@ -129,6 +134,8 @@ class RunMetrics:
             "hallucination_rate": round(self.hallucination_rate, 4),
             "abstention_accuracy": round(self.abstention_accuracy, 4),
             "retrieval_hit_rate": round(self.retrieval_hit_rate, 4),
+            "worst_grounding": round(self.worst_grounding, 4),
+            "worst_fact_recall": round(self.worst_fact_recall, 4),
         }
 
     @classmethod
@@ -140,6 +147,10 @@ class RunMetrics:
             hallucination_rate=float(raw["hallucination_rate"]),
             abstention_accuracy=float(raw["abstention_accuracy"]),
             retrieval_hit_rate=float(raw["retrieval_hit_rate"]),
+            # Metrics files written before these fields existed predate
+            # them; a run with no recorded worst case defaults to 1.0.
+            worst_grounding=float(raw.get("worst_grounding", 1.0)),
+            worst_fact_recall=float(raw.get("worst_fact_recall", 1.0)),
         )
 
 
@@ -166,5 +177,9 @@ def aggregate(scores: list[AnswerScore], questions: list[EvalQuestion]) -> RunMe
             sum(1 for s in answerable if s.retrieval_hit) / len(answerable)
             if answerable
             else 1.0
+        ),
+        worst_grounding=min(s.grounding for s in scores),
+        worst_fact_recall=(
+            min(s.fact_recall for s in answerable) if answerable else 1.0
         ),
     )

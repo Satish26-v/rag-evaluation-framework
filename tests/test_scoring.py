@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from rag_eval.schema import EvalQuestion
-from rag_eval.scoring import fact_recall, grounding_score, score_answer
+from rag_eval.scoring import aggregate, fact_recall, grounding_score, score_answer
 
 CONTEXT = [
     "To restart the modem, unplug the power cable from the back of the modem. "
@@ -46,6 +46,46 @@ class TestScoring(unittest.TestCase):
         q = EvalQuestion(id="t2", question="Unanswerable?", should_abstain=True)
         score = score_answer(q, "The answer is definitely 42 units.", [], [])
         self.assertTrue(score.hallucinated)
+
+    def test_aggregate_reports_worst_case_not_just_means(self):
+        good = score_answer(
+            QUESTION,
+            "Unplug the power cable from the back of the modem and wait 30 seconds.",
+            CONTEXT,
+            ["doc-modem-restart"],
+        )
+        bad = score_answer(
+            QUESTION,
+            "Hold the reset button for 30 seconds and call the premium support line.",
+            CONTEXT,
+            ["doc-modem-restart"],
+        )
+        metrics = aggregate([good, bad], [QUESTION, QUESTION])
+        self.assertEqual(metrics.questions, 2)
+        self.assertEqual(metrics.worst_grounding, bad.grounding)
+        self.assertEqual(metrics.worst_fact_recall, bad.fact_recall)
+        self.assertLess(metrics.worst_grounding, metrics.mean_grounding)
+        # Round-trip through JSON: old metrics files without the new
+        # fields still load, defaulting the worst case to 1.0.
+        from rag_eval.scoring import RunMetrics
+
+        legacy = RunMetrics.from_dict(
+            {
+                "questions": 2,
+                "mean_grounding": 0.9,
+                "mean_fact_recall": 0.8,
+                "hallucination_rate": 0.0,
+                "abstention_accuracy": 1.0,
+                "retrieval_hit_rate": 1.0,
+            }
+        )
+        self.assertEqual(legacy.worst_grounding, 1.0)
+        self.assertEqual(legacy.worst_fact_recall, 1.0)
+        # to_dict() rounds to 4 decimals, so compare the round-tripped
+        # dicts rather than the unrounded dataclass.
+        self.assertEqual(
+            RunMetrics.from_dict(metrics.to_dict()).to_dict(), metrics.to_dict()
+        )
 
 
 if __name__ == "__main__":

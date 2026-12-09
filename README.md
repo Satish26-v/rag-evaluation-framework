@@ -51,6 +51,9 @@ question set ──► retrieve (pgvector) ──► answer ──► score ─�
   - *hallucination* — a substantive answer with grounding below
     threshold, or any substantive answer to an abstain question.
     Abstaining is always grounded: "I don't know" never hallucinates.
+  - run metrics also report the *worst* grounding and fact recall in
+    the run, not just the means — one confident wrong answer should
+    not hide inside a good average.
 - **Gate** (`rag_eval/gate.py`) — absolute thresholds (grounding ≥ 0.80,
   fact recall ≥ 0.60, hallucination rate ≤ 0.05, abstention accuracy =
   1.00) *and* no regression beyond a small epsilon against the stored
