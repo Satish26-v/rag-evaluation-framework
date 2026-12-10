@@ -1,5 +1,7 @@
 # RAG Evaluation Framework
 
+[![tests](https://github.com/Satish26-v/rag-evaluation-framework/actions/workflows/tests.yml/badge.svg)](https://github.com/Satish26-v/rag-evaluation-framework/actions/workflows/tests.yml)
+
 An evaluation harness for a retrieval-augmented support agent — built
 because the agent was giving **confident wrong answers**, and "it sounds
 better now" is not a measurement.
