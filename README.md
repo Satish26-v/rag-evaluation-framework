@@ -60,6 +60,12 @@ question set ──► retrieve (pgvector) ──► answer ──► score ─�
   fact recall ≥ 0.60, hallucination rate ≤ 0.05, abstention accuracy =
   1.00) *and* no regression beyond a small epsilon against the stored
   baseline. Exit code 0/1, ready for CI.
+- **Per-question diff** (`rag_eval/diff.py`) — a flat mean can hide one
+  question getting worse while another improves, so a blocked release
+  is reviewed question by question: newly hallucinated answers first,
+  then grounding / fact-recall drops beyond the gate's epsilon,
+  abstention flips, and lost retrieval hits. Questions added to or
+  missing from a run are reported rather than silently skipped.
 
 ## Run it
 
